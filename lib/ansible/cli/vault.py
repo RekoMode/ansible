@@ -438,10 +438,17 @@ class VaultCLI(CLI):
         if not context.CLIARGS['args'] and sys.stdin.isatty():
             display.display("Reading ciphertext input from stdin", stderr=True)
 
+        plaintext = None
+        wrote_to_stdout = False
         for f in context.CLIARGS['args'] or ['-']:
-            self.editor.decrypt_file(f, output_file=context.CLIARGS['output_file'])
+            plaintext = self.editor.decrypt_file(f, output_file=context.CLIARGS['output_file'])
+            wrote_to_stdout = (context.CLIARGS['output_file'] or f) == '-'
 
         if sys.stdout.isatty():
+            # Avoid the success message blending into decrypted content that
+            # was written to stdout without a trailing newline.
+            if wrote_to_stdout and plaintext is not None and not plaintext.endswith(b'\n'):
+                display.display("")
             display.display("Decryption successful", stderr=True)
 
     def execute_create(self):

@@ -1,0 +1,5 @@
+bugfixes:
+  - ansible-vault decrypt - flush stdout immediately after writing decrypted
+    content and insert a newline before the "Decryption successful" message
+    when needed, so the message no longer appears out of order or blended
+    with the decrypted output (https://github.com/ansible/ansible/issues/51862).

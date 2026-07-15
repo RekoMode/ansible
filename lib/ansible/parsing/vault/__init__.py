@@ -892,6 +892,7 @@ class VaultEditor:
         except AnsibleError as e:
             raise AnsibleError(f"Failed to decrypt {filename!r}.") from e
         self.write_data(plaintext, output_file or filename, shred=False)
+        return plaintext
 
     def create_file(self, filename, secret, vault_id=None):
         """ create a new encrypted file """
@@ -1047,6 +1048,9 @@ class VaultEditor:
             # of the vaulted object could be anything/binary/etc
             output = getattr(sys.stdout, 'buffer', sys.stdout)
             output.write(b_file_data)
+            # Flush immediately so buffered stdout output is never reordered
+            # after later messages written to stderr (e.g. "Decryption successful").
+            output.flush()
         else:
             if not os.access(os.path.dirname(thefile), os.W_OK):
                 raise AnsibleError("Destination '%s' not writable" % (os.path.dirname(thefile)))

@@ -223,6 +223,40 @@ class TestVaultCli(unittest.TestCase):
 
     @patch('ansible.cli.vault.VaultCLI.setup_vault_secrets')
     @patch('ansible.cli.vault.VaultEditor')
+    @patch('ansible.cli.vault.display.display')
+    def test_decrypt_to_stdout_without_trailing_newline_adds_separator(self, mock_display, mock_vault_editor, mock_setup_vault_secrets):
+        mock_setup_vault_secrets.return_value = [('default', TextVaultSecret('password'))]
+        mock_vault_editor.return_value.decrypt_file.return_value = b'decrypted content without newline'
+        self.tty_stdout_patcher = patch('ansible.cli.vault.sys.stdout.isatty', return_value=True)
+        self.tty_stdout_patcher.start()
+        try:
+            cli = VaultCLI(args=['ansible-vault', 'decrypt', '-'])
+            cli.parse()
+            cli.run()
+        finally:
+            self.tty_stdout_patcher.stop()
+        calls = [call_args.args[0] for call_args in mock_display.call_args_list]
+        assert calls == ["", "Decryption successful"]
+
+    @patch('ansible.cli.vault.VaultCLI.setup_vault_secrets')
+    @patch('ansible.cli.vault.VaultEditor')
+    @patch('ansible.cli.vault.display.display')
+    def test_decrypt_to_stdout_with_trailing_newline_no_separator(self, mock_display, mock_vault_editor, mock_setup_vault_secrets):
+        mock_setup_vault_secrets.return_value = [('default', TextVaultSecret('password'))]
+        mock_vault_editor.return_value.decrypt_file.return_value = b'decrypted content with newline\n'
+        self.tty_stdout_patcher = patch('ansible.cli.vault.sys.stdout.isatty', return_value=True)
+        self.tty_stdout_patcher.start()
+        try:
+            cli = VaultCLI(args=['ansible-vault', 'decrypt', '-'])
+            cli.parse()
+            cli.run()
+        finally:
+            self.tty_stdout_patcher.stop()
+        calls = [call_args.args[0] for call_args in mock_display.call_args_list]
+        assert calls == ["Decryption successful"]
+
+    @patch('ansible.cli.vault.VaultCLI.setup_vault_secrets')
+    @patch('ansible.cli.vault.VaultEditor')
     def test_view(self, mock_vault_editor, mock_setup_vault_secrets):
         mock_setup_vault_secrets.return_value = [('default', TextVaultSecret('password'))]
         cli = VaultCLI(args=['ansible-vault', 'view', '/dev/null/foo'])
